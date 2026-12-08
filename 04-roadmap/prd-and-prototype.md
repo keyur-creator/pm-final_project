@@ -1,0 +1,275 @@
+# Spotlight Curated Rail, Simplified PRD (StreamLine)
+
+**Author:** Me · **Status:** Draft · **Target:** High-Fidelity Prototype · **Persona:** Tom, the lapsed user
+
+## 1. The Big Picture
+- **Vision:** On StreamLine, someone with taste has already picked what's worth your evening, so you spend it watching instead of searching.
+- **Press release:** StreamLine today launched Spotlight, a hand-picked rail at the top of its home screen and a weekly email with two editorial picks, built for viewers who would rather watch than scroll. A catalog of 15,000 titles was never the problem. The problem was that nobody told you which ones were worth your evening. Now the first thing you see when you open the app is a short list of films chosen by a person, each with the curator's name and a one-line note on why it earned its place. Pick one, press play, and the search is over.
+
+For viewers who left because more titles meant worse evenings, Spotlight is the reason to come back. Every week, two hand-picked films arrive in your inbox, and a "Play now" button takes you straight to the film, with no rows to scan and no list to build. It's the way a friend with good taste would hand you a recommendation
+- **Success metric:** qualified-play rate: the share of sessions where a viewer starts a title and watches at least 10 minutes within 10 minutes of arriving. It is the measurable opposite of the moment of misery, where a long scroll ends with no play.
+- **Guardrail:** playback success rate: the share of play attempts that start and run without a buffering timeout or a forced exit to the home screen. It's the metric Spotlight is most likely to break by succeeding.
+
+## 2. The Details
+### User stories
+- As a returning subscriber like Tom, I want to see a short list of hand-picked films when I open the app, so that I don't have to sift through 15,000 titles to find something worth my evening. (M1, M2)
+- As a returning subscriber, I want to start a pick in one step, so that choosing doesn't turn into another round of browsing. (M3)
+- As a lapsed subscriber, I want two hand-picked films in my inbox each week, so that I get a recommendation without opening the app. (M7)
+- As a lapsed subscriber, I want a "Play now" link in the email, so that I can watch the film without relying on My List syncing. (M8)
+- As a lapsed subscriber, I want to reactivate and land on the film I clicked, so that coming back doesn't mean starting the search again. (M9)
+- As a lapsed subscriber, I want to unsubscribe in one click, so that I'm not stuck with emails I don't want. (M10)
+- As a curator, I want to enter this week's picks in one simple tool, so that the rail and email update without engineering help. (M4)
+- As a product manager, I want every play tracked from rail or email through 10 minutes of viewing, so that I can measure the qualified-play rate. (M5)
+- As a product manager, I want to switch Spotlight on or off per device, so that I can hold it back on Samsung Tizen until playback is reliable. (M6)
+- As a returning subscriber, I want to see the curator's name on each pick, so that I know a person chose it. (S1)
+- 11. As a returning subscriber, I want a one-line note on each pick, so that I can quickly tell why it's worth my night. (S2)
+- 12. As a curator, I want to enter a pick once and have it appear in both the rail and the email, so that I'm not repeating the weekly work. (S3)
+- 13. As a curator, I want to see how many viewers watched 10 minutes of each pick, so that I can learn which choices work. (C3 if cut from Should, otherwise a Could)
+### Screens to build
+- Screen 1: Entry point (Digest email)
+- Job: get Tom to press "Play now" within seconds of opening the email.
+- Two hand-picked films, each with a poster, title, curator byline, and one-line editor's note (M7, S1, S2).
+- A "Play now" button on each pick, not "Add to My List" (M8).
+- A one-click unsubscribe in the footer (M10).
+- Left off: a catalog link, more than two picks, and personalised copy.
+- Screen 2: Feature core (Spotlight rail)
+- Job: let Tom choose in one press, and nothing else.
+- The rail sits at the top of the home screen, above the algorithmic rows, with up to five picks and the two lead picks larger (M1, M2).
+- Each tile shows the curator byline and one-line note (S1, S2). The first tile is focused by default, so on a remote it's one press to play.
+- Opening from the email lands here with the lead pick focused. Lapsed users see "Rejoin and play" in place of "Play," which hands off to the existing reactivation flow and returns to the pick (M9).
+- Pressing play on any pick goes straight to playback (M3).
+- The rail doesn't render on Samsung Tizen 2021+ in the first release (M6).
+- Left off: mood picker, filters, curator profiles, badges, and "Why You'll Love This." Each one adds a decision before the first pick.
+- Screen 3: Success (playback started)
+- Job: confirm the pick is playing and get out of the way.
+- The film starts with a brief tag showing the title and "Picked by [curator]," then fades.
+- No upsell, survey, or next-pick prompt. The only success Tom needs is the film playing, and the 10-minute mark is tracked in the background (M5).
+- Failure state, which the guardrail needs: if the buffering timeout hits, show an error with "Try again" and "Back to Spotlight." Today the app dumps the viewer on the home screen (BUG-1042), which is the exact behavior that cost you Raj.
+- Assumptions to check
+- Reactivation is an existing flow. I treated it as a hand-off, not a fourth screen. If there's no such flow, it's a hidden fourth screen, or the email's call to action needs to change.
+- Screen 2 serves both paths. Tom lands on it from the email, while subscribers see it on opening the app.
+### Functional requirements
+- Bottom line: Eight rules cover the Must-haves. Each says what the system does and how you'd test it. Values in [brackets] are placeholders because the research has no baselines. Unbracketed numbers (2 picks, 5 picks, 10 minutes) are earlier hypotheses, not findings.
+- FR1: Rail placement and size (M1, M2)
+- The Spotlight rail is the first row on the home screen, above every algorithmic row, and holds 2 to 5 picks, with the 2 lead picks shown larger.
+- Pass if: on every supported device, the rail's position is 1 and the pick count is between 2 and 5.
+- FR2: Weekly refresh and staleness (M2, M4)
+- A curator can publish a new set of picks without engineering help, and the rail updates within [5 minutes] of publishing. If no new set is published within [8 days], the rail hides itself instead of showing old picks.
+- Pass if: a curator completes a publish in under [10 minutes] with no code change, and the rail is absent on day [9] of a missed week.
+- FR3: One-step playback (M3)
+- Selecting a pick on the rail starts playback with a single action and no intermediate page.
+- Pass if: tap or remote-select to first frame takes one action, and takes no more than [X seconds] at the 75th percentile on supported devices.
+- FR4: Qualified-play tracking (M5)
+- Every play from the rail or email is logged with its source (rail or email) and device. A qualified play fires when a viewer watches 10 minutes within 10 minutes of starting a session, and sessions that begin at an email link count.
+- Pass if: 100% of Spotlight plays carry both tags, and the qualified-play rate appears on a dashboard within [24 hours].
+- FR5: Per-device switch and auto-pause (M6)
+- Spotlight can be turned off per device type without an app release. At launch it is off on Samsung Tizen 2021+. If playback success rate in any device segment drops significantly below its pre-launch baseline, rollout on that segment pauses.
+- Pass if: a switch change takes effect within [15 minutes], and the Tizen 2021+ rail count is zero until the flag is turned on.
+- FR6: Weekly email content (M7, M8)
+- The digest goes out once a week with exactly 2 picks, matching the rail's 2 lead picks, identical for every recipient. Each pick has a "Play now" link, and there is no "Add to My List" button.
+- Pass if: 1 send per recipient per week, 2 picks in every email, and 100% of picks use a play deep link.
+- FR7: Reactivation keeps the pick (M9)
+- A lapsed subscriber who taps "Play now" can reactivate and arrive at playback of that same title without searching for it again.
+- Pass if: in testing, 100% of reactivation journeys return to the clicked title, in no more than [N] steps after payment.
+- FR8: Consent and unsubscribe (M10)
+- The email goes only to recipients with valid marketing consent, as confirmed by legal, and every email has a one-click unsubscribe that takes effect quickly.
+- Pass if: 0 emails sent to non-consented addresses, and unsubscribes are honored within [24 hours] or the legally required window, whichever is shorter.
+- Caveats
+- FR2's hide rule is a decision, not a fact. Hiding the rail protects the "someone picked this week" promise, but it also removes your headline feature if a curator is late. Confirm that trade-off with the curator owner.
+- FR5 depends on what you can measure. The auto-pause only works if playback success rate is already logged per device. If it isn't, that instrumentation becomes a prerequisite.
+### Smart behaviors (Situation → Outcome)
+- Rail
+- If the curator hasn't published a new set within [8 days], then hide the rail instead of showing stale picks. (FR2)
+- If the device is Samsung Tizen 2021+ and the rollout flag is off, then don't render the rail and show the home screen as it is today. (M6)
+- If a viewer selects a pick, then start playback in one action with no intermediate page. (M3)
+- If playback starts from a pick, then show a short "Picked by [curator]" tag with the title and fade it. (S1)
+- If a pick hits the buffering timeout, then show "Try again" and "Back to Spotlight" instead of dumping the viewer on the home screen. (BUG-1042)
+- If the curator publishes picks, then update the rail and the email from the same entry. (S3)
+- New: If a pick becomes unavailable (for example, a licence expires) and at least 2 picks remain, then drop it from the rail. If fewer than 2 remain, then hide the rail.
+- Email and reactivation
+- 8. New: If a recipient has no marketing consent or has unsubscribed, then don't send the digest. (M10)
+- 9. If an active subscriber taps "Play now," then open the title directly in playback.
+- 10. If a lapsed subscriber taps "Play now," then run reactivation and land on the same title in playback. (M9)
+- Measurement and guardrail
+- 11. New: If a pick's playback success rate falls below [X%] on a device, then alert the curator to replace it. This catches a pick that's failing before the segment-wide pause triggers.
+- 12. If playback success rate in any device segment drops significantly below its pre-launch baseline, then pause the rollout on that segment. (FR5)
+- Also logged, not a separate rule: a viewer who watches 10 minutes within 10 minutes of starting a session counts as a qualified play, tagged by source (rail or email) and device. Email-originated sessions count. (FR4)
+- Caveat: Rule 1 trades the feature itself for freshness, so confirm with the curator owner that hiding the rail is acceptable if a week is missed. Rule 11 needs playback success logged per title, not just per device, so check that instrumentation exists.
+### Technical constraints
+- Production build: what not to build
+- TC1: No recommendation or ML service. Picks are entered by a person. No scoring, personalization, or tagging of the 15,000 titles. (Cuts A2, A4, A5, and the algorithm Tom distrusts.)
+- TC2: No new CMS or admin app. The curator edits one config document or sheet, and that single entry feeds both the rail and the email. (M4, S3.)
+- TC3: No new database. Store the current week's picks as one small document in the existing config or flag system, and send events through the existing analytics pipeline.
+- TC4: No per-user state. No follows, saves, preferences, or ratings, and the rail is identical for every viewer. This also keeps the build clear of the My List sync bug (BUG-1058). (Cuts A5, A7.)
+- TC5: No changes to the playback engine. The rail launches the existing player. The one exception is the Spotlight-only error screen ("Try again" / "Back to Spotlight"). (BUG-1042 is handled by exclusion, not a fix, in this sprint.)
+- TC6: No work for Samsung Tizen 2021+. Behind the per-device flag, it simply doesn't render there. No flag change should need an app release. (M6, FR5.)
+- TC7: No new email platform. One template, one segment, the same 2 picks for everyone, and no per-recipient personalization. (M7.)
+- TC8: No new reactivation, billing, or auth flow. The email deep link carries a title ID and hands off to the existing reactivation flow, then returns to playback. (M9.)
+- TC9: No new API surface beyond one read-only source for the current picks. A static JSON or an existing config endpoint is enough.
+- TC10: No new third-party analytics SDK. Add the source (rail or email) and device tags to existing play events. (FR4.)
+- Clickable prototype: what not to build
+- Single HTML or React file, hardcoded sample picks, useState only.
+- No backend, no API calls, no database, and no localStorage.
+- Three screens only: email, rail, and playback confirmation.
+- No real video, authentication, or analytics.
+
+## 3. The Logistics
+### Features out
+- Bottom line: Eight features are out of the Spotlight build: your six from the Won't-Have list, plus Curator Profiles and the Advanced Filter Engine, which I moved there because both fail the test that Tom still succeeds without them. Each line says why it's out and what would bring it back.
+- Watch Party (Spotlight): Nothing in Tom's friction involves group viewing, and it loads a playback stack that already fails on Samsung Tizen (BUG-1042). Revisit if: playback success is stable and group viewing shows up in research.
+- Offline Download: It's a Sales ask unrelated to choosing what to watch, and offline rights are often licensed per title. Revisit if: it's justified as its own initiative, not a Spotlight feature.
+- Personalized Spotlight Queue: It puts back the taste-profile algorithm Tom blames, and it inherits the near-duplicate problem in BUG-1091. Revisit if: the editorial rail moves the qualified-play rate and you want to test whether personalization adds to it.
+- Mood-Based Entry Point: That's Beth's need, not Tom's, and it adds a decision before the first pick. Revisit if: you target a Beth-like persona and have a tagging plan for 15,000 titles.
+- Hidden Gem Badge: A rule isn't a person choosing for Tom. It sits in LATER on the roadmap, and curators can use the low-viewcount list as a sourcing aid with no build. Revisit if: curators ask for it as a sourcing signal.
+- "Why You'll Love This" Label: Tom wants a person's pick, and hover doesn't exist on a TV remote. The one-line editor's note (S2) covers the need. Revisit if: notes prove too costly for curators to write each week.
+- Full Curator Profiles (follow system, profile pages): It makes Tom choose a curator before he gets a pick, and it won't move the metric this quarter. The byline (S1) stays in scope. Revisit if: the rail works and viewers start asking who picks the films.
+- Advanced Filter Engine: Filters help him dig through the warehouse he left, when he wants someone else to do the digging. Revisit if: research shows a segment that wants to browse, not be told.
+### Edge cases & safety guard
+- Edge Cases & Safety Guardrails
+- Objective: Ensure Spotlight delivers a reliable, trustworthy, and frustration-free discovery experience, even when content, playback, email delivery, or user journeys fail.
+- The guiding principle is: Spotlight must never make the viewing experience worse while trying to make discovery easier.
+- A. Unhappy paths and edge cases
+- Scenario	Expected system behaviour
+- Curator misses the weekly publishing deadline	Hide stale picks after 8 days rather than displaying outdated recommendations.
+- Fewer than two valid titles are available	Hide the rail rather than displaying an incomplete or broken selection.
+- A selected title becomes unavailable due to licensing expiry	Remove the unavailable title. If fewer than two picks remain, hide the rail.
+- Playback fails or buffering timeout occurs	Show an error with Try Again and Back to Spotlight instead of redirecting the viewer to the home screen.
+- A title fails repeatedly on a particular device	Alert the curator to replace the title if its playback success rate falls below the defined threshold.
+- Samsung Tizen 2021+ device accesses StreamLine	Do not render Spotlight while the device rollout flag is disabled.
+- Email recipient has unsubscribed	Do not send further Spotlight emails.
+- Recipient does not have valid marketing consent	Suppress the email.
+- Lapsed subscriber clicks Play Now	Complete the existing reactivation flow and return them to the exact title they selected.
+- Reactivation is unsuccessful	Show the appropriate existing reactivation error; do not lose the selected title or silently redirect the user.
+- Email deep link is invalid or title ID is missing	Display a safe fallback screen with a route back to StreamLine.
+- Email and in-app rail contain different picks	Both channels must use the same published configuration and two lead picks.
+- Curator publishes an incomplete or invalid configuration	Reject publication or retain the last valid configuration; never publish broken content.
+- Analytics event fails	Do not block playback. Retry or record the event through the existing analytics pipeline.
+- User presses Play multiple times	Prevent duplicate playback requests or duplicate play events.
+- B. What Spotlight must NEVER do
+- These are non-negotiable product guardrails.
+- 1. Never show stale recommendations. A recommendation should not remain visible simply because the curator missed a weekly update.
+- 2. Never show unavailable content. Every displayed pick must be valid and playable for the relevant user and device.
+- 3. Never send emails without valid marketing consent.
+- 4. Never ignore an unsubscribe request. Unsubscribed users must not receive future digest emails.
+- 5. Never lose the user's selected title during reactivation. Returning subscribers must land on the film they originally clicked.
+- 6. Never redirect users to the home screen after a Spotlight playback failure. Preserve their context and offer recovery.
+- 7. Never force users through additional browsing steps. Selecting a Spotlight pick should lead directly to playback.
+- 8. Never introduce algorithmic personalisation, recommendation scoring, or user taste profiles in the initial release. Human curation is the core promise.
+- 9. Never depend on My List syncing. Spotlight's Play Now journey must work independently of My List.
+- 10. Never render Spotlight on excluded Samsung Tizen devices until explicitly enabled.
+- 11. Never block playback because analytics tracking is unavailable.
+- 12. Never publish inconsistent picks across the rail and weekly email.
+- C. Safety and operational guardrails
+- Guardrail	Expected behaviour
+- Playback reliability	Monitor playback success rate against the pre-launch baseline.
+- Device-level rollout	Allow Spotlight to be switched off independently by device type.
+- Content availability	Validate title availability before publishing and before displaying picks.
+- Editorial freshness	Automatically hide stale recommendations after the defined 8-day threshold.
+- Email compliance	Validate marketing consent and unsubscribe status before every send.
+- Data privacy	Do not introduce unnecessary personal data collection or user profiling.
+- Measurement integrity	Track source (rail/email), device, and qualified plays without blocking the viewing journey.
+- Recovery experience	Preserve the selected title and provide clear recovery actions when something fails.
+- D. Acceptance criteria for critical failure scenarios
+- These should be included in the prototype review and QA test cases.
+- - [ ] When a title becomes unavailable, it disappears from Spotlight.
+- - [ ] When fewer than two valid picks remain, the rail is hidden.
+- - [ ] When the curator misses the weekly deadline, stale picks are not displayed.
+- - [ ] When playback times out, the user sees Try Again and Back to Spotlight.
+- - [ ] When a user clicks an email deep link after reactivation, the selected title is preserved.
+- - [ ] When marketing consent is absent, no digest email is sent.
+- - [ ] When a user unsubscribes, subsequent emails are suppressed.
+- - [ ] When analytics is unavailable, playback continues normally.
+- - [ ] When the device is Samsung Tizen 2021+, Spotlight remains disabled until rollout is approved.
+- E. Product principle
+- Spotlight should reduce decision fatigue, not introduce new friction. It should protect user trust, preserve viewing context, and fail gracefully whenever content or playback is unavailable.
+### Decision log
+- Decision 1: Human curation over algorithmic personalisation
+- Decision: In scope
+- Choice: Launch with a single editorially curated Spotlight rail and a weekly email containing two hand-picked films, rather than building personalised recommendation queues, mood-based discovery, or advanced filters.
+- Why this decision was made:
+- - Tom's primary frustration is catalogue overload and a lack of trusted recommendations.
+- - He already responds to a competitor's human-curated weekly email.
+- - Algorithmic recommendations are part of the experience he has lost confidence in.
+- - Personalisation, mood tagging, and advanced filtering would increase engineering effort and add more decisions for the viewer.
+- Scope impact:
+- - Include A1 Spotlight Curated Rail and A6 Spotlight Digest Email.
+- - Exclude personalised queues, mood-based entry points, advanced filters, and curator-following functionality.
+- - Use one shared editorial configuration for the rail and email.
+- Revisit when: The curated experience demonstrates measurable improvement in qualified-play rate and research identifies a clear need for personalisation.
+- Decision 2: Exclude Samsung Tizen 2021+ from the initial rollout
+- Decision: Restricted rollout
+- Choice: Do not launch Spotlight on Samsung Tizen 2021+ devices until playback reliability is demonstrated.
+- Why this decision was made:
+- - Playback reliability is essential to the Spotlight promise.
+- - Existing playback issues create a risk of users abandoning the experience after selecting a recommendation.
+- - Building Spotlight on an unreliable playback experience could undermine trust and negatively affect the success metric.
+- - A device-level feature flag allows the team to launch on supported devices without expanding the engineering scope to fix the playback engine.
+- Scope impact:
+- - Keep Spotlight disabled on Samsung Tizen 2021+ at launch.
+- - Use existing playback infrastructure.
+- - Introduce device-level rollout controls and playback monitoring.
+- - Avoid taking on a playback-engine redesign within this MVP.
+- Revisit when: Playback success rate on Samsung Tizen 2021+ meets the agreed reliability threshold and the team approves rollout.
+### Evals
+- Objective: Evaluate whether Spotlight delivers accurate recommendations, reduces the time users spend finding something to watch, and maintains a safe, reliable viewing experience.
+- The three evaluation dimensions are % accuracy, time-on-task, and safety.
+- 1. Accuracy – Are users getting the right recommendations?
+- Target: ≥95%
+- What to evaluate:
+- - Are the displayed titles the exact titles selected by the curator?
+- - Do the rail and weekly email show the correct published picks?
+- - Are all recommendations available and playable on supported devices?
+- - Does the email Play Now link open the correct title?
+- - Is the curator attribution accurate?
+- Measurement:
+- \[
+- Accuracy = \frac{\text{Correct recommendation checks}}{\text{Total recommendation checks}}\times100
+- \]
+- Proposed target: At least 95% accuracy across recommendation, content availability, and deep-link validation tests.
+- 2. Time-on-task – How quickly can users start watching?
+- Target: ≤2 minutes
+- What to evaluate:
+- - How long does it take a returning subscriber to find and start a Spotlight recommendation?
+- - Can a user start playback directly without opening intermediate pages?
+- - Can a lapsed subscriber reach the selected film after reactivation?
+- - Does the email experience reduce browsing and decision-making time?
+- Measurement:
+- \[
+- Time\text{-}on\text{-}task = \text{Time from Spotlight exposure to playback start}
+- \]
+- Proposed target: At least 80% of users should start a recommended title within two minutes of encountering Spotlight.
+- 3. Safety – Does Spotlight protect user trust?
+- Target: 100% compliance
+- What to evaluate:
+- - No marketing emails sent without valid consent.
+- - Unsubscribe requests are honoured.
+- - No stale or unavailable recommendations are displayed.
+- - Samsung Tizen 2021+ remains excluded until approved.
+- - Playback failures provide recovery options instead of forcing users back to the home screen.
+- - Analytics failures never block playback.
+- - Users are not exposed to unauthorised or incorrectly attributed editorial content.
+- Measurement:
+- \[
+- Safety\ Compliance = \frac{\text{Passed safety checks}}{\text{Total safety checks}}\times100
+- \]
+- Proposed target: 100% pass rate on critical safety and compliance test cases, with zero critical violations.
+- E. Evaluation scorecard
+- Evaluation dimension	Proposed target	Evaluation method
+- Accuracy	≥95%	Recommendation and deep-link test cases
+- Time-on-task	≤2 minutes for 80% of users	Usability testing and event analytics
+- Safety	100% critical compliance	QA, consent and device-rollout audits
+- F. How to validate these targets
+- 1. Prototype testing: Test with 10–15 representative users, including users who struggle with content discovery.
+- 2. Functional QA: Validate recommendation accuracy, email links, title availability, and playback recovery.
+- 3. Controlled pilot: Compare Spotlight-exposed users against a control group over the 90-day pilot.
+- 4. Monitor continuously: Track qualified-play rate, playback success rate, and critical safety violations.
+- Important distinction: These are proposed evaluation targets, not results established by your existing research. Your PRD already defines qualified-play rate and playback success rate as the success metric and guardrail. The three Evals above complement those metrics rather than replace them.
+
+## MoSCoW scope
+- **Must:** Spotlight Curated Rail; Spotlight Digest Email
+- **Should:** Curator Profiles
+- **Could:** Advanced Filter Engine
+- **Won't (now):** Watch Party (Spotlight); Offline Download; Personalized Spotlight Queue,; Mood-Based Entry Point,; Hidden Gem Badge,; "Why You'll Love This" Label.
+
+---
+**Builder hook:** Build a working prototype based on this PRD. Use the User Story as the core flow, Functional Requirements as build constraints, and prioritize speed and clarity over visual complexity.
